@@ -1,89 +1,357 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Letter Matching Game</title>
+    <title>Memory Matching Game</title>
     <style>
+        body {
+            background-color: #e6f2ff;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #0066cc;
+            background-color: #cce6ff;
+            padding: 15px;
+            border-radius: 10px;
+            display: inline-block;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        #score-display {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        #deck {
+            width: 100px;
+            height: 150px;
+            background-color: #4da6ff;
+            color: white;
+            margin: 0 auto 30px;
+            line-height: 150px;
+            font-size: 24px;
+            cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        #deck:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        #game-board {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
         .card {
             width: 80px;
             height: 120px;
-            background-color: blue;
+            background-color: #4da6ff;
             color: white;
-            display: inline-block;
             margin: 10px;
             text-align: center;
             line-height: 120px;
             font-size: 24px;
             cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            position: relative;
         }
-        .hidden {
-            display: none;
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        .card.matched {
+            background-color: #66cc66;
+            cursor: default;
+        }
+
+        .card.mismatch {
+            background-color: #ff6666;
+            animation: shake 0.5s;
+        }
+
+        .card.hidden {
+            background-color: #4da6ff;
+            color: #4da6ff;
+        }
+
+        .card.visible {
+            background-color: #ff9933;
+            color: white;
+        }
+
+        .card.previous {
+            background-color: #ffcc66;
+            color: white;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        #controls {
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: #4da6ff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #0066cc;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
         }
     </style>
 </head>
 <body>
-    <h1>Letter Matching Game</h1>
+    <h1>Memory Matching Game</h1>
+    <div id="score-display">Score: 0</div>
+    
+    <div id="deck">DECK</div>
+    
     <div id="game-board"></div>
     
+    <div id="controls">
+        <button id="previous-btn" disabled>Show Previous Card</button>
+        <button id="reset-btn">Reset Game</button>
+    </div>
+    
     <script>
-        // Sample card pairs
-        const cards = [
-            {id: 1, content: 'A', match: 'a'},
-            {id: 2, content: 'a', match: 'A'},
-            {id: 3, content: 'B', match: '🐝'},
-            {id: 4, content: '🐝', match: 'B'},
-            // Add more cards
-        ];
+        // Game variables
+        let score = 0;
+        let deck = [];
+        let cardsOnBoard = [];
+        let lastDrawnCard = null;
+        let previousCard = null;
+        let canDraw = true;
+        let showingPrevious = false;
         
-        let flippedCards = [];
+        // DOM elements
+        const deckElement = document.getElementById('deck');
+        const gameBoard = document.getElementById('game-board');
+        const scoreDisplay = document.getElementById('score-display');
+        const resetBtn = document.getElementById('reset-btn');
+        const previousBtn = document.getElementById('previous-btn');
         
-        function createBoard() {
-            const board = document.getElementById('game-board');
-            cards.forEach(card => {
-                const cardElement = document.createElement('div');
-                cardElement.className = 'card';
-                cardElement.textContent = '?';
-                cardElement.dataset.id = card.id;
-                cardElement.dataset.content = card.content;
-                cardElement.dataset.match = card.match;
-                cardElement.addEventListener('click', flipCard);
-                board.appendChild(cardElement);
-            });
+        // Initialize game
+        function initGame() {
+            score = 0;
+            updateScore();
+            gameBoard.innerHTML = '';
+            cardsOnBoard = [];
+            lastDrawnCard = null;
+            previousCard = null;
+            canDraw = true;
+            showingPrevious = false;
+            previousBtn.disabled = true;
+            
+            // Create deck with pairs of uppercase letters (A-J)
+            deck = [];
+            for (let i = 65; i <= 74; i++) { // A-J
+                const letter = String.fromCharCode(i);
+                deck.push(letter, letter); // Add two of each
+            }
+            
+            // Shuffle deck
+            shuffleDeck();
+            
+            // Reset deck display
+            deckElement.textContent = "DECK";
+            deckElement.style.cursor = 'pointer';
+            deckElement.style.backgroundColor = '#4da6ff';
         }
         
-        function flipCard() {
-            if (flippedCards.length < 2) {
-                this.textContent = this.dataset.content;
-                flippedCards.push(this);
-                
-                if (flippedCards.length === 2) {
-                    checkMatch();
-                }
+        // Fisher-Yates shuffle algorithm
+        function shuffleDeck() {
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
             }
         }
         
-        function checkMatch() {
-            const card1 = flippedCards[0];
-            const card2 = flippedCards[1];
+        // Draw a card from the deck
+        function drawCard() {
+            if (!canDraw || deck.length === 0) return;
             
-            if (card1.dataset.match === card2.dataset.content || 
-                card2.dataset.match === card1.dataset.content) {
+            canDraw = false;
+            
+            // Hide the previously drawn card if it exists
+            if (lastDrawnCard) {
+                hideCard(lastDrawnCard.element);
+                previousCard = {...lastDrawnCard};
+                previousBtn.disabled = false;
+            }
+            
+            const cardValue = deck.pop();
+            
+            // Create card element
+            const cardElement = document.createElement('div');
+            cardElement.className = 'card visible';
+            cardElement.textContent = cardValue;
+            cardElement.dataset.value = cardValue;
+            
+            // Add click handler for matching attempts
+            cardElement.addEventListener('click', function() {
+                attemptMatch(this);
+            });
+            
+            gameBoard.appendChild(cardElement);
+            
+            // Store card reference
+            const newCard = {
+                value: cardValue,
+                element: cardElement
+            };
+            
+            cardsOnBoard.push(newCard);
+            lastDrawnCard = newCard;
+            
+            // Update deck display
+            if (deck.length === 0) {
+                deckElement.textContent = "EMPTY";
+                deckElement.style.cursor = 'default';
+                deckElement.style.backgroundColor = '#cccccc';
+            } else {
+                deckElement.textContent = `DECK (${deck.length})`;
+            }
+            
+            canDraw = true;
+        }
+        
+        // Hide a card
+        function hideCard(cardElement) {
+            cardElement.classList.remove('visible', 'previous');
+            cardElement.classList.add('hidden');
+            cardElement.textContent = '?';
+        }
+        
+        // Show previous card temporarily
+        function showPreviousCard() {
+            if (!previousCard || showingPrevious) return;
+            
+            showingPrevious = true;
+            previousBtn.disabled = true;
+            
+            // Show previous card
+            previousCard.element.classList.remove('hidden');
+            previousCard.element.classList.add('previous');
+            previousCard.element.textContent = previousCard.value;
+            
+            // Hide it after 1.5 seconds
+            setTimeout(() => {
+                hideCard(previousCard.element);
+                showingPrevious = false;
+                if (previousCard) {
+                    previousBtn.disabled = false;
+                }
+            }, 1500);
+        }
+        
+        // Attempt to match a clicked card with the last drawn card
+        function attemptMatch(clickedCardElement) {
+            // Don't allow matching if no card has been drawn yet
+            if (!lastDrawnCard) return;
+            
+            // Don't allow matching the visible card with itself
+            if (clickedCardElement === lastDrawnCard.element) return;
+            
+            // Don't allow matching while showing previous card
+            if (showingPrevious) return;
+            
+            const clickedCardValue = clickedCardElement.dataset.value;
+            
+            // Show the clicked card temporarily
+            clickedCardElement.classList.remove('hidden');
+            clickedCardElement.classList.add('visible');
+            clickedCardElement.textContent = clickedCardValue;
+            
+            // Check for match
+            if (clickedCardValue === lastDrawnCard.value) {
                 // Match found
-                card1.removeEventListener('click', flipCard);
-                card2.removeEventListener('click', flipCard);
-                card1.style.backgroundColor = 'green';
-                card2.style.backgroundColor = 'green';
+                clickedCardElement.classList.add('matched');
+                lastDrawnCard.element.classList.add('matched');
+                increaseScore();
+                
+                // Remove matched cards from play
+                setTimeout(() => {
+                    clickedCardElement.style.visibility = 'hidden';
+                    lastDrawnCard.element.style.visibility = 'hidden';
+                    lastDrawnCard = null;
+                    previousCard = null;
+                    previousBtn.disabled = true;
+                }, 500);
             } else {
                 // No match
+                decreaseScore();
+                clickedCardElement.classList.add('mismatch');
+                
+                // Hide the card again after delay
                 setTimeout(() => {
-                    card1.textContent = '?';
-                    card2.textContent = '?';
+                    clickedCardElement.classList.remove('visible', 'mismatch');
+                    clickedCardElement.classList.add('hidden');
+                    clickedCardElement.textContent = '?';
                 }, 1000);
             }
-            
-            flippedCards = [];
         }
         
-        createBoard();
+        // Score functions
+        function increaseScore() {
+            score++;
+            updateScore();
+        }
+        
+        function decreaseScore() {
+            score--;
+            updateScore();
+        }
+        
+        function updateScore() {
+            scoreDisplay.textContent = `Score: ${score}`;
+            scoreDisplay.style.color = score >= 0 ? '#333' : '#ff3333';
+        }
+        
+        // Event listeners
+        deckElement.addEventListener('click', drawCard);
+        resetBtn.addEventListener('click', initGame);
+        previousBtn.addEventListener('click', showPreviousCard);
+        
+        // Start the game
+        initGame();
     </script>
 </body>
 </html>
