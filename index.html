@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Letter Matching Game</title>
+    <style>
+        .card {
+            width: 80px;
+            height: 120px;
+            background-color: blue;
+            color: white;
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+            line-height: 120px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Letter Matching Game</h1>
+    <div id="game-board"></div>
+    
+    <script>
+        // Sample card pairs
+        const cards = [
+            {id: 1, content: 'A', match: 'a'},
+            {id: 2, content: 'a', match: 'A'},
+            {id: 3, content: 'B', match: '🐝'},
+            {id: 4, content: '🐝', match: 'B'},
+            // Add more cards
+        ];
+        
+        let flippedCards = [];
+        
+        function createBoard() {
+            const board = document.getElementById('game-board');
+            cards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.textContent = '?';
+                cardElement.dataset.id = card.id;
+                cardElement.dataset.content = card.content;
+                cardElement.dataset.match = card.match;
+                cardElement.addEventListener('click', flipCard);
+                board.appendChild(cardElement);
+            });
+        }
+        
+        function flipCard() {
+            if (flippedCards.length < 2) {
+                this.textContent = this.dataset.content;
+                flippedCards.push(this);
+                
+                if (flippedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+        }
+        
+        function checkMatch() {
+            const card1 = flippedCards[0];
+            const card2 = flippedCards[1];
+            
+            if (card1.dataset.match === card2.dataset.content || 
+                card2.dataset.match === card1.dataset.content) {
+                // Match found
+                card1.removeEventListener('click', flipCard);
+                card2.removeEventListener('click', flipCard);
+                card1.style.backgroundColor = 'green';
+                card2.style.backgroundColor = 'green';
+            } else {
+                // No match
+                setTimeout(() => {
+                    card1.textContent = '?';
+                    card2.textContent = '?';
+                }, 1000);
+            }
+            
+            flippedCards = [];
+        }
+        
+        createBoard();
+    </script>
+</body>
+</html>
